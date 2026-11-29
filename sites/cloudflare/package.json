@@ -1,0 +1,19 @@
+{
+  "name": "acorra-cloudflare-demo",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "prepare-assets": "npm ci --prefix .. && npm run --prefix .. build && node extract-assets.mjs",
+    "build": "npm run prepare-assets && cf build",
+    "deploy": "cf deploy --prebuilt --mode production",
+    "test": "node --test worker.test.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "rc",
+    "cf": "1.0.0-rc.1",
+    "vite": "^8.0.0"
+  }
+}

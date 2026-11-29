@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "./worker.mjs";
+const headers={"oai-authenticated-user-id":"forged","oai-authenticated-user-email":"fake@example.com","Origin":"https://acorra.invalid"};
+const env={ASSETS:{fetch:async req=>new Response(new URL(req.url).pathname)}};
+const run=(path,method="GET")=>worker.fetch(new Request("https://acorra.invalid"+path,{method,headers}),env);
+test("health remains synthetic",async()=>assert.deepEqual(await (await run("/api/health")).json(),{ok:true,mode:"synthetic-demo",realDataEnabled:false}));
+test("forged dispatch identity is ignored",async()=>{const s=await(await run("/api/session")).json();assert.equal(s.signedIn,false);assert.equal(s.accountKey,null);assert.equal(s.realDataEnabled,false);});
+test("all private endpoints deny requests",async()=>{for(const path of ["/api/profile","/api/profile/photo","/api/storage-check","/api/workspace"]) for(const method of ["GET","POST","DELETE"]) assert.equal((await run(path,method)).status,401);});
+test("Sites login cannot be used here",async()=>assert.equal((await run("/signin-with-chatgpt")).status,503));
+test("all application routes render original shell",async()=>{for(const p of ["/","/dashboard","/cfo","/account","/settings"]) assert.equal(await(await run(p)).text(),"/index.html");});
